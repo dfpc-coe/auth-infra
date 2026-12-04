@@ -12,6 +12,10 @@
 
 ### Pending Release
 
+### v3.15.1 - 2026-12-04
+
+- :rocket: Build & push `wftak-prod` images to ECR alongside `cotak-prod` & `cotak-staging`
+
 ### v3.15.0 - 2026-12-04
 
 - :bug: Stack updates no longer reset the Authentik server service to a single task: `DesiredCount` is left to autoscaling
