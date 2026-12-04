@@ -24,12 +24,6 @@ export default {
             AllowedValues: ['true', 'false'],
             Default: 'false'
         },
-        ServerAutoScalingMinCapacity: {
-            Description: 'Minimum desired count for the Authentik server ECS service',
-            Type: 'Number',
-            Default: 1,
-            MinValue: 1
-        },
         ServerAutoScalingMaxCapacity: {
             Description: 'Maximum desired count for the Authentik server ECS service',
             Type: 'Number',
@@ -193,6 +187,10 @@ export default {
             DependsOn: 'ALB',
             Properties: {
                 HealthCheckPath: '/-/health/live/',
+                HealthCheckIntervalSeconds: 30,
+                HealthCheckTimeoutSeconds: 10,
+                HealthyThresholdCount: 2,
+                UnhealthyThresholdCount: 5,
                 Matcher: {
                     HttpCode: '200'
                 },
@@ -518,13 +516,12 @@ export default {
                         Rollback: false
                     },
                     MaximumPercent: 200,
-                    MinimumHealthyPercent: 50
+                    MinimumHealthyPercent: 100
                 },
                 EnableExecuteCommand: cf.ref('EnableExecute'),
                 TaskDefinition: cf.ref('ServerTaskDefinition'),
                 LaunchType: 'FARGATE',
                 HealthCheckGracePeriodSeconds: 300,
-                DesiredCount: 1,
                 NetworkConfiguration: {
                     AwsvpcConfiguration: {
                         AssignPublicIp: 'DISABLED',
@@ -566,7 +563,7 @@ export default {
             DependsOn: 'ServerService',
             Properties: {
                 MaxCapacity: cf.ref('ServerAutoScalingMaxCapacity'),
-                MinCapacity: cf.ref('ServerAutoScalingMinCapacity'),
+                MinCapacity: cf.if('CreateProdResources', 2, 1),
                 ResourceId: cf.join([
                     'service/',
                     cf.join(['tak-vpc-', cf.ref('Environment')]),

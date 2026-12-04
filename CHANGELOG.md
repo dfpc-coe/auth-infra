@@ -12,6 +12,13 @@
 
 ### Pending Release
 
+### v3.15.0 - 2026-12-04
+
+- :bug: Stack updates no longer reset the Authentik server service to a single task: `DesiredCount` is left to autoscaling
+- :rocket: Server and LDAP outpost deploys start replacement tasks before stopping running ones (`MinimumHealthyPercent: 100`)
+- :rocket: Server ALB health check tolerates a busy server: 10s timeout, 5 consecutive failures before a task is replaced
+- :rocket: Server autoscaling minimum follows `EnvType` (2 in prod, 1 otherwise); the `ServerAutoScalingMinCapacity` parameter is removed
+
 ### v3.14.0 - 2026-12-04
 
 - :rocket: Require TLS v1.2 or higher for all ELBs

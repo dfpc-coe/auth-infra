@@ -223,7 +223,7 @@ export default {
                         Rollback: false
                     },
                     MaximumPercent: 200,
-                    MinimumHealthyPercent: 50
+                    MinimumHealthyPercent: 100
                 },
                 EnableExecuteCommand: false,
                 TaskDefinition: cf.ref('OutpostTaskDefinition'),

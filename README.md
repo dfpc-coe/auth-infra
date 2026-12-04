@@ -95,8 +95,13 @@ the server and worker containers. There is no access key - the ECS task role car
 The bucket is retained on stack delete.
 
 The Authentik server ECS service now always uses target-tracking autoscaling. CPU utilization is hardcoded to a
-60% target and memory utilization is hardcoded to a 75% target. The CloudFormation parameters
-`ServerAutoScalingMinCapacity` and `ServerAutoScalingMaxCapacity` can be used to bound cost.
+60% target and memory utilization is hardcoded to a 75% target. The minimum task count follows
+`EnvType` (2 in prod, 1 otherwise) and the `ServerAutoScalingMaxCapacity` parameter can be used to bound cost. Stack updates leave
+the running task count to the autoscaler.
+
+When updating both stacks, update the server stack first and wait for it to finish before updating the LDAP
+outpost stack. A restarting outpost reloads every user and group from the server, and a server that is itself
+mid-deploy cannot absorb that load.
 
 Step 2: Configure the Authentik LDAP Provider
 
