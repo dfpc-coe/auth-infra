@@ -184,7 +184,8 @@ export default {
                 }],
                 LoadBalancerArn: cf.ref('ALB'),
                 Port: 443,
-                Protocol: 'HTTPS'
+                Protocol: 'HTTPS',
+                SslPolicy: 'ELBSecurityPolicy-TLS13-1-2-2021-06'
             }
         },
         TargetGroup: {

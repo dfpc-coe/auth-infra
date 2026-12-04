@@ -65,7 +65,8 @@ export default {
                 }],
                 LoadBalancerArn: cf.ref('NLB'),
                 Port: 636,
-                Protocol: 'TLS'
+                Protocol: 'TLS',
+                SslPolicy: 'ELBSecurityPolicy-TLS13-1-2-2021-06'
             }
         },
         OutpostTargetGroup3389: {
