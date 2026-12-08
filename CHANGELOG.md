@@ -12,6 +12,11 @@
 
 ### Pending Release
 
+- :arrow_up: Authentik@2026.11.0
+- :rocket: LDAP outpost image rebased onto 2026.11.0; it now carries two fixes (the DN index and successful-binds-only), since the cached-binder refresh fix is in the release
+- :rocket: `PASSWORD_HASHERS_IMPORT_ALLOWED` names plain bcrypt, so the hash import API accepts the hashes the COTAK website pushes
+- :pencil2: Before deploying: the `ldap-authentication-login` stage needs a session duration above zero (60 minutes agreed), or 2026.11.0 caches no LDAP bind
+
 ### v3.15.1 - 2026-12-04
 
 - :rocket: Build & push `wftak-prod` images to ECR alongside `cotak-prod` & `cotak-staging`
