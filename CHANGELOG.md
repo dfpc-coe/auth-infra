@@ -12,6 +12,8 @@
 
 ### Pending Release
 
+### v3.16.0 - 2026-12-10
+
 - :arrow_up: Authentik@2026.11.0
 - :rocket: LDAP outpost image rebased onto 2026.11.0; it now carries two fixes (the DN index and successful-binds-only), since the cached-binder refresh fix is in the release
 - :rocket: `PASSWORD_HASHERS_IMPORT_ALLOWED` names plain bcrypt, so the hash import API accepts the hashes the COTAK website pushes
