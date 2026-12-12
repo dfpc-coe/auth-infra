@@ -13,5 +13,5 @@ LABEL org.opencontainers.image.source=https://github.com/dfpc-coe/auth-infra
 LABEL org.opencontainers.image.description="Authentik server for TAK server auth via LDAP"
 LABEL org.opencontainers.image.licenses=MIT
 
-COPY --from=rds-ca --chmod=644 /tmp/global-bundle.pem /etc/rds/global-bundle.pem
+COPY --from=rds-ca /tmp/global-bundle.pem /etc/rds/global-bundle.pem
 COPY --chown=authentik:authentik user_settings.py /data/user_settings.py
