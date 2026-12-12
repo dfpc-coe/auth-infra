@@ -25,10 +25,13 @@
 # successful-binds-only commit
 ARG AUTHENTIK_REF=751360c03a25278b9daa9c8e60b01b31ffb3d7b5
 
-FROM docker.io/library/golang:1.27-trixie@sha256:f18c3d73a184fb0582828510722e723b63a93f7188d11dd223d9be6f6880e65d AS builder
+FROM --platform=${BUILDPLATFORM} docker.io/library/golang:1.27-trixie@sha256:f18c3d73a184fb0582828510722e723b63a93f7188d11dd223d9be6f6880e65d AS builder
 
 ARG AUTHENTIK_REPO=https://github.com/dfpc-coe/authentik.git
 ARG AUTHENTIK_REF
+ARG TARGETOS
+ARG TARGETARCH
+ARG TARGETVARIANT
 
 WORKDIR /go/src/goauthentik.io
 
@@ -41,7 +44,13 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=1 GOFIPS140=latest \
+    --mount=type=cache,id=apt-cross,sharing=locked,target=/var/cache/apt \
+    --mount=type=cache,id=apt-cross-lists,sharing=locked,target=/var/lib/apt/lists \
+    if [ "$TARGETARCH" = "arm64" ] && [ "$(dpkg --print-architecture)" != "arm64" ]; then \
+        apt-get update && apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross \
+        && export CC=aarch64-linux-gnu-gcc; \
+    fi \
+    && CGO_ENABLED=1 GOFIPS140=latest GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" GOARM="${TARGETVARIANT#v}" \
     go build -o /go/ldap ./cmd/ldap
 
 FROM ghcr.io/goauthentik/ldap:2026.11.0

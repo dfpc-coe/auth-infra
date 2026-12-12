@@ -175,6 +175,10 @@ export default {
                 Memory: cf.if('CreateProdResources', 2048 * 2, 1024),
                 NetworkMode: 'awsvpc',
                 RequiresCompatibilities: ['FARGATE'],
+                RuntimePlatform: {
+                    CpuArchitecture: 'ARM64',
+                    OperatingSystemFamily: 'LINUX'
+                },
                 Tags: [{
                     Key: 'Name',
                     Value: cf.join('-', [cf.stackName, 'ldap-outpost'])

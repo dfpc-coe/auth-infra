@@ -12,6 +12,13 @@
 
 ### Pending Release
 
+- :rocket: Server and worker connect to Aurora with `sslmode=verify-full` against the RDS CA bundles (commercial and GovCloud) baked into the server image; they previously used Authentik's default, `disable`
+- :rocket: `rds.force_ssl=1` via a new cluster parameter group. Reboot the DB instances after the deploy for the new group to apply
+- :rocket: Persistent database connections (`CONN_MAX_AGE=300` with health checks)
+- :rocket: Server, worker and LDAP outpost run on Graviton (ARM64) Fargate; both images cross-build on an x86 runner
+- :rocket: Auth ALB writes access and connection logs to the `tak-vpc-<env>-bucket` bucket and adds `Strict-Transport-Security` and `X-Content-Type-Options: nosniff` response headers
+- :rocket: Embedded outpost and startup analytics disabled; `AUTHENTIK_WEB__BASE_URL` set to `https://auth.<zone>`
+
 ### v3.16.0 - 2026-12-10
 
 - :arrow_up: Authentik@2026.11.0
