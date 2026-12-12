@@ -121,6 +121,25 @@ export default {
                 Type: 'application',
                 Scheme: 'internet-facing',
                 SecurityGroups: [cf.ref('ALBSecurityGroup')],
+                LoadBalancerAttributes: [{
+                    Key: 'connection_logs.s3.enabled',
+                    Value: true
+                },{
+                    Key: 'connection_logs.s3.bucket',
+                    Value: cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-bucket']))
+                },{
+                    Key: 'connection_logs.s3.prefix',
+                    Value: cf.stackName
+                },{
+                    Key: 'access_logs.s3.enabled',
+                    Value: true
+                },{
+                    Key: 'access_logs.s3.bucket',
+                    Value: cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-bucket']))
+                },{
+                    Key: 'access_logs.s3.prefix',
+                    Value: cf.stackName
+                }],
                 Subnets:  [
                     cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-subnet-public-a'])),
                     cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-subnet-public-b']))
@@ -179,7 +198,14 @@ export default {
                 LoadBalancerArn: cf.ref('ALB'),
                 Port: 443,
                 Protocol: 'HTTPS',
-                SslPolicy: 'ELBSecurityPolicy-TLS13-1-2-2021-06'
+                SslPolicy: 'ELBSecurityPolicy-TLS13-1-2-2021-06',
+                ListenerAttributes: [{
+                    Key: 'routing.http.response.strict_transport_security.header_value',
+                    Value: 'max-age=31536000'
+                },{
+                    Key: 'routing.http.response.x_content_type_options.header_value',
+                    Value: 'nosniff'
+                }]
             }
         },
         TargetGroup: {
@@ -359,6 +385,10 @@ export default {
                 Memory: 2048,
                 NetworkMode: 'awsvpc',
                 RequiresCompatibilities: ['FARGATE'],
+                RuntimePlatform: {
+                    CpuArchitecture: 'ARM64',
+                    OperatingSystemFamily: 'LINUX'
+                },
                 Tags: [{
                     Key: 'Name',
                     Value: cf.join('-', [cf.stackName, 'api'])
@@ -389,6 +419,13 @@ export default {
                         { Name: 'AUTHENTIK_LOG_LEVEL',                          Value: cf.ref('AuthentikLogLevel') },
                         { Name: 'AUTHENTIK_POSTGRESQL__HOST',                   Value: cf.getAtt('DBCluster', 'Endpoint.Address') },
                         { Name: 'AUTHENTIK_POSTGRESQL__USER',                   Value: cf.sub('{{resolve:secretsmanager:${AWS::StackName}/rds/secret:SecretString:username:AWSCURRENT}}') },
+                        { Name: 'AUTHENTIK_POSTGRESQL__SSLMODE',                Value: 'verify-full' },
+                        { Name: 'AUTHENTIK_POSTGRESQL__SSLROOTCERT',            Value: '/etc/rds/global-bundle.pem' },
+                        { Name: 'AUTHENTIK_POSTGRESQL__CONN_MAX_AGE',           Value: '300' },
+                        { Name: 'AUTHENTIK_POSTGRESQL__CONN_HEALTH_CHECKS',     Value: 'true' },
+                        { Name: 'AUTHENTIK_OUTPOSTS__DISABLE_EMBEDDED_OUTPOST', Value: 'true' },
+                        { Name: 'AUTHENTIK_DISABLE_STARTUP_ANALYTICS',          Value: 'true' },
+                        { Name: 'AUTHENTIK_WEB__BASE_URL',                      Value: cf.join(['https://auth.', cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-hosted-zone-name']))]) },
                         { Name: 'AUTHENTIK_POSTGRESQL__READ_REPLICAS__0__HOST', Value: cf.getAtt('DBCluster', 'ReadEndpoint.Address') },
                         { Name: 'AUTHENTIK_POSTGRESQL__READ_REPLICAS__0__USER', Value: cf.sub('{{resolve:secretsmanager:${AWS::StackName}/rds/secret:SecretString:username:AWSCURRENT}}') },
                         { Name: 'AUTHENTIK_STORAGE__BACKEND',                  Value: 's3' },
@@ -437,6 +474,10 @@ export default {
                 Memory: 1024 * 4,
                 NetworkMode: 'awsvpc',
                 RequiresCompatibilities: ['FARGATE'],
+                RuntimePlatform: {
+                    CpuArchitecture: 'ARM64',
+                    OperatingSystemFamily: 'LINUX'
+                },
                 Tags: [{
                     Key: 'Name',
                     Value: cf.join('-', [cf.stackName, 'api'])
@@ -467,6 +508,13 @@ export default {
                         { Name: 'AUTHENTIK_LOG_LEVEL',                          Value: cf.ref('AuthentikLogLevel') },
                         { Name: 'AUTHENTIK_POSTGRESQL__HOST',                   Value: cf.getAtt('DBCluster', 'Endpoint.Address') },
                         { Name: 'AUTHENTIK_POSTGRESQL__USER',                   Value: cf.sub('{{resolve:secretsmanager:${AWS::StackName}/rds/secret:SecretString:username:AWSCURRENT}}') },
+                        { Name: 'AUTHENTIK_POSTGRESQL__SSLMODE',                Value: 'verify-full' },
+                        { Name: 'AUTHENTIK_POSTGRESQL__SSLROOTCERT',            Value: '/etc/rds/global-bundle.pem' },
+                        { Name: 'AUTHENTIK_POSTGRESQL__CONN_MAX_AGE',           Value: '300' },
+                        { Name: 'AUTHENTIK_POSTGRESQL__CONN_HEALTH_CHECKS',     Value: 'true' },
+                        { Name: 'AUTHENTIK_OUTPOSTS__DISABLE_EMBEDDED_OUTPOST', Value: 'true' },
+                        { Name: 'AUTHENTIK_DISABLE_STARTUP_ANALYTICS',          Value: 'true' },
+                        { Name: 'AUTHENTIK_WEB__BASE_URL',                      Value: cf.join(['https://auth.', cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-hosted-zone-name']))]) },
                         { Name: 'AUTHENTIK_POSTGRESQL__READ_REPLICAS__0__HOST', Value: cf.getAtt('DBCluster', 'ReadEndpoint.Address') },
                         { Name: 'AUTHENTIK_POSTGRESQL__READ_REPLICAS__0__USER', Value: cf.sub('{{resolve:secretsmanager:${AWS::StackName}/rds/secret:SecretString:username:AWSCURRENT}}') },
                         { Name: 'AUTHENTIK_BOOTSTRAP_EMAIL',                    Value: cf.ref('AuthentikAdminUserEmail') },

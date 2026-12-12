@@ -52,6 +52,16 @@ export default {
                 Path: '/'
             }
         },
+        DBClusterParameterGroup: {
+            Type: 'AWS::RDS::DBClusterParameterGroup',
+            Properties: {
+                Description: cf.join(' ', [cf.stackName, 'Cluster Parameters']),
+                Family: cf.join(['aurora-postgresql', cf.select(0, cf.split('.', cf.ref('DatabaseVersion')))]),
+                Parameters: {
+                    'rds.force_ssl': '1'
+                }
+            }
+        },
         DBCluster: {
             Type: 'AWS::RDS::DBCluster',
             DependsOn: ['DBMasterSecret'],
@@ -77,6 +87,7 @@ export default {
                 StorageType: 'aurora',
                 VpcSecurityGroupIds: [cf.ref('DBVPCSecurityGroup')],
                 DBSubnetGroupName: cf.ref('DBSubnet'),
+                DBClusterParameterGroupName: cf.ref('DBClusterParameterGroup'),
                 DeletionProtection: cf.if('CreateProdResources', true, false)
             }
         },
