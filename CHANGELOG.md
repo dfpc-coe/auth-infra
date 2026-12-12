@@ -12,6 +12,8 @@
 
 ### Pending Release
 
+### v3.17.0 - 2026-12-12
+
 - :rocket: Server and worker connect to Aurora with `sslmode=verify-full` against the RDS CA bundles (commercial and GovCloud) baked into the server image; they previously used Authentik's default, `disable`
 - :rocket: `rds.force_ssl=1` via a new cluster parameter group. Reboot the DB instances after the deploy for the new group to apply
 - :rocket: Persistent database connections (`CONN_MAX_AGE=300` with health checks)
