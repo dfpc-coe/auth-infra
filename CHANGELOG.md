@@ -12,6 +12,8 @@
 
 ### Pending Release
 
+### v3.19.0 - 2026-12-22
+
 - :tada: Add `LoginPasswordChangeURL` parameter: "Change password" in the user settings, and the `default-password-change` flow's own address, redirect to it instead of showing the Authentik form
 - :rocket: Login MFA is required for `authentik Admins` only. Other users are asked once they have enrolled a device and are no longer made to enroll; `akadmin` is exempt
 - :tada: Machine and service accounts are refused at login and by the TAK Server and CloudTAK applications
