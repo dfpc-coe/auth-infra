@@ -9,7 +9,7 @@ ADD https://truststore.pki.us-gov-west-1.rds.amazonaws.com/global/global-bundle.
 RUN cat /tmp/commercial.pem /tmp/govcloud.pem > /tmp/global-bundle.pem \
     && [ "$(grep -c 'BEGIN CERTIFICATE' /tmp/global-bundle.pem)" -ge 20 ]
 
-# The default blueprint resets the login title each time it applies, so it has to read the title itself
+# The default blueprint resets the login title on every apply, so it reads the title itself
 FROM --platform=$BUILDPLATFORM ghcr.io/goauthentik/server:${AUTHENTIK_VERSION} AS default-blueprints
 
 RUN sed 's/^    title: Welcome to authentik!$/    title: !Env [TAK_LOGIN_TITLE, Log in]/' \

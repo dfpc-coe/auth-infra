@@ -22,9 +22,8 @@ entries:
       identifiers:
         name: TAK - Login
       required: true
-  # The COTAK website (cotak.gov) provisions the accounts in this authentik and
-  # signs its own users in through it. It matches a login to its user by the
-  # cotak_id attribute it writes on every account it creates.
+  # The COTAK website matches a login to its user by the cotak_id attribute it
+  # writes on every account it creates.
   - model: authentik_providers_oauth2.scopemapping
     id: scope-cotak
     identifiers:
@@ -37,9 +36,8 @@ entries:
             "cotak_id": request.user.attributes.get("cotak_id"),
             "machine_user": bool(request.user.attributes.get("machine_user", False)),
         }
-  # The default profile scope also sends every group the user is in. A COTAK
-  # user can be in hundreds, the website reads none of them, and the ID token
-  # rides in the end-session URL.
+  # The default profile scope also sends the user's groups: often hundreds, none
+  # read by the website, in an ID token that rides in the end-session URL.
   - model: authentik_providers_oauth2.scopemapping
     id: scope-profile
     identifiers:
@@ -80,16 +78,13 @@ entries:
       grant_types:
         - authorization_code
         - refresh_token
-      # No login flow of its own: it uses the brand's, default-authentication-flow,
-      # the same one CloudTAK and TAK Server use. Set to null so that a provider
-      # this blueprint takes over does not keep an older flow.
+      # null uses the brand's login flow and clears an older flow from a provider
+      # this blueprint takes over.
       authentication_flow: null
       authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
-      # Logging out of the website ends the authentik session as well, with no
-      # screen in between. default-provider-invalidation-flow, which CloudTAK and
-      # TAK Server use, stops at a screen that offers "Log out of <brand>" to
-      # someone who has just logged out of the site that carries that name, and
-      # leaves the authentik session alive if they close it.
+      # Ends the authentik session with no screen in between.
+      # default-provider-invalidation-flow stops at a "Log out of <brand>" screen
+      # and leaves the session alive if the user closes it.
       invalidation_flow: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
       # The website verifies RS256 only, which needs an RSA key.
       signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
@@ -100,11 +95,9 @@ entries:
         - matching_mode: strict
           url: !Format ["%s/", !Env COTAK_OIDC_URL]
           redirect_uri_type: logout
-      # When the authentik session ends, by any route, the website is told and
-      # ends its own session for that user. The worker makes that call, so
-      # COTAK_OIDC_BACKCHANNEL_URL can name another address for it where the
-      # worker cannot use the public one (a local setup whose certificate the
-      # worker does not trust). Unset, it is built from COTAK_OIDC_URL.
+      # Tells the website when the authentik session ends. The worker makes the
+      # call: COTAK_OIDC_BACKCHANNEL_URL overrides the address where the worker
+      # cannot use the public one, such as a local setup with an untrusted certificate.
       logout_method: backchannel
       logout_uri: !Env [COTAK_OIDC_BACKCHANNEL_URL, !Format ["%s/auth/authentik/backchannel-logout", !Env COTAK_OIDC_URL]]
       include_claims_in_id_token: true
@@ -132,8 +125,7 @@ entries:
       meta_launch_url: !Env COTAK_OIDC_URL
       # Both policies below must pass.
       policy_engine_mode: all
-  # Backstop for the refusal on the login flow (see the login blueprint): a
-  # machine or service account that holds a session is still not let in.
+  # Backstop to the login flow: refuses a machine or service account that already holds a session.
   - model: authentik_policies.policybinding
     conditions:
       - !Env COTAK_OIDC_CLIENT_SECRET
@@ -145,10 +137,8 @@ entries:
       order: 0
     attrs:
       failure_result: false
-  # Only accounts the website provisioned can sign in to it. This test is on
-  # this application alone, not on the login flow: an account with no cotak_id,
-  # such as akadmin, still logs in to authentik itself and to the other
-  # applications.
+  # On this application only, not the login flow: an account with no cotak_id,
+  # such as akadmin, still logs in to authentik and the other applications.
   - model: authentik_policies_expression.expressionpolicy
     id: require-cotak-id
     identifiers:

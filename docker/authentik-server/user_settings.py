@@ -8,12 +8,9 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.BCryptPasswordHasher",
 ]
 
-# From authentik 2026.11.0, which hash types the set_password_hash API imports
-# without "override". This is authentik's default list plus plain bcrypt, on
-# purpose: the COTAK website pushes its users' bcrypt hashes through that API.
-# The website also sends "override", because the same check refuses a hash
-# whose cost differs from authentik's own (bcrypt 12; the website's are 10).
-# Earlier versions ignore this setting.
+# Hash types set_password_hash imports without "override" (authentik 2026.11.0+):
+# the defaults plus plain bcrypt, which the COTAK website pushes. The website
+# still sends "override", as its bcrypt cost (10) differs from authentik's (12).
 PASSWORD_HASHERS_IMPORT_ALLOWED = [
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
     "django.contrib.auth.hashers.Argon2PasswordHasher",

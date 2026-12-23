@@ -57,8 +57,7 @@ entries:
     attrs:
       name: TAK Server
       provider: !KeyOf provider
-  # Backstop for the refusal on the login flow (see the login blueprint): a
-  # machine or service account that holds a session is still not let in.
+  # Backstop to the login flow: refuses a machine or service account that already holds a session.
   - model: authentik_policies.policybinding
     conditions:
       - !Env TAK_OIDC_CLIENT_SECRET

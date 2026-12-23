@@ -8,6 +8,14 @@ const AuthStackName = cf.join('-', [
 
 export default {
     Resources: {
+        Logs: {
+            Type: 'AWS::Logs::LogGroup',
+            DeletionPolicy: 'Retain',
+            Properties: {
+                LogGroupName: cf.stackName,
+                RetentionInDays: 7
+            }
+        },
         LDAPDNS: {
             Type: 'AWS::Route53::RecordSet',
             Properties: {
@@ -196,7 +204,7 @@ export default {
                         { Name: 'AWS_DEFAULT_REGION',           Value: cf.region },
                         { Name: 'AUTHENTIK_HOST',               Value: cf.join(['https://auth.', cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-hosted-zone-name']))]) },
                         { Name: 'AUTHENTIK_INSECURE',           Value: 'false' },
-                        // Users and groups per API page when the outpost rebuilds its snapshot (authentik default 50; the core clamps it to its Maximum page size setting, so raise that first)
+                        // Capped by authentik's Maximum page size setting, so raise that first
                         { Name: 'AUTHENTIK_LDAP__PAGE_SIZE',    Value: 200 }
                     ],
                     Secrets: [

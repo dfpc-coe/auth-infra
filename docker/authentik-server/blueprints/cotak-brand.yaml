@@ -12,10 +12,8 @@ entries:
       identifiers:
         name: Default - Invalidation flow
       required: true
-  # The COTAK website provisions the accounts in this authentik and is the
-  # record of their name, email and username. The default settings flow offers
-  # all three for editing, so the brand uses this one, which keeps only the
-  # default flow's Locale field.
+  # The COTAK website is the record of each account's name, email and username,
+  # so this settings flow keeps only the default flow's Locale field.
   - model: authentik_flows.flow
     id: user-settings
     conditions:
@@ -87,9 +85,8 @@ entries:
       stage: !KeyOf user-settings-write
     attrs:
       order: 100
-  # A brand of its own for the host name authentik is served on, in front of the
-  # default brand. The logo, favicon and background are the website's own files:
-  # the browser loads them, authentik never fetches them.
+  # The browser loads the logo, favicon and background from the website;
+  # authentik never fetches them.
   - model: authentik_brands.brand
     conditions:
       - !Env COTAK_BRAND_DOMAIN
@@ -102,16 +99,14 @@ entries:
       branding_logo: !Format ["%s/images/cotak_logo.png", !Env COTAK_OIDC_URL]
       branding_favicon: !Format ["%s/favicon.cotak.png", !Env COTAK_OIDC_URL]
       branding_default_flow_background: !Format ["%s/images/login-map-bg.png", !Env COTAK_OIDC_URL]
-      # This blueprint owns the custom CSS: a rule added by hand in the admin
-      # interface is lost the next time it applies, so add rules here.
-      # The logo at the size the website's own login page shows it.
+      # CSS added in the admin interface is lost on the next apply: add rules here.
+      # The logo matches its size on the website's login page.
       branding_custom_css: |
         img.branding-logo {
           max-height: 12.75rem;
           width: auto;
         }
-      # Named, not left empty: with no login or logout flow on the brand,
-      # authentik takes the first flow of that kind by slug.
+      # Left empty, authentik takes the first login or logout flow by slug.
       flow_authentication: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
       flow_invalidation: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
       flow_user_settings: !KeyOf user-settings

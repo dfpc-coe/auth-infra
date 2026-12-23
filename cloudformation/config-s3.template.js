@@ -1,9 +1,6 @@
 import cf from '@openaddresses/cloudfriend';
 
-/**
- * Note this repo is designed to be managed by a single root administrator
- * You do not need to deploy or manage this template
- */
+// Managed by a single root administrator: you do not need to deploy this template
 
 export default cf.merge({
     Description: 'Create S3 bucket for .env configuration files',
