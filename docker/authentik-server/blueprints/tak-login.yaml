@@ -7,6 +7,16 @@ entries:
       identifiers:
         name: Default - Authentication flow
       required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - TOTP MFA setup flow
+      required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - WebAuthn MFA setup flow
+      required: true
   - model: authentik_flows.flow
     identifiers:
       slug: default-authentication-flow
@@ -103,3 +113,168 @@ entries:
         - email
         - username
       recovery_flow: !KeyOf recovery
+  # MFA on the default login flow: required for authentik admins, asked of
+  # anyone else only if they have enrolled a device, never forced on them.
+  #
+  # The default blueprint binds a policy to this step that runs it for every
+  # password login. That is harmless while the stage skips users with no
+  # device, but the stage below sends them to set one up, so the two policies
+  # must both agree (policy_engine_mode: all) or everyone is made to enrol.
+  # The default blueprint sets neither the stage's attributes nor the binding's
+  # mode, so it does not undo these when it applies again.
+  #
+  # The device classes the stage accepts are left as the deployment has them:
+  # narrowing them here would stop static recovery codes, or any other class
+  # users already rely on, from being accepted.
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    identifiers:
+      name: default-authentication-mfa-validation
+    attrs:
+      not_configured_action: configure
+      configuration_stages:
+        - !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, default-authenticator-webauthn-setup]]
+        - !Find [authentik_stages_authenticator_totp.authenticatortotpstage, [name, default-authenticator-totp-setup]]
+  - model: authentik_policies_expression.expressionpolicy
+    id: mfa-required
+    identifiers:
+      name: tak-login-mfa-required
+    attrs:
+      expression: |
+        # True runs the MFA step, False skips it.
+        pending_user = request.context.get("pending_user")
+        if not pending_user:
+            return False
+        # The bootstrap account stays password only, as the way back in if
+        # an admin's device is lost.
+        if pending_user.username == "akadmin":
+            return False
+        # A passkey login has already verified the user.
+        flow_plan = request.context.get("flow_plan")
+        if flow_plan and flow_plan.context.get("auth_method") == "auth_webauthn_pwl":
+            return False
+        if ak_is_group_member(pending_user, name="authentik Admins"):
+            return True
+        return ak_user_has_authenticator(pending_user)
+  - model: authentik_flows.flowstagebinding
+    id: mfa-binding
+    identifiers:
+      target: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
+      stage: !Find [authentik_stages_authenticator_validate.authenticatorvalidatestage, [name, default-authentication-mfa-validation]]
+      order: 30
+    attrs:
+      policy_engine_mode: all
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf mfa-binding
+      policy: !KeyOf mfa-required
+      order: 20
+    attrs:
+      failure_result: true
+  # Machine and service accounts have no web login. An account is a machine
+  # account when the system that created it set attributes.machine_user.
+  #
+  # Two policies, because an expression that raises evaluates to False:
+  # the login flows bind one that answers "refuse this account?", so an
+  # error lets the login continue and can never lock an admin out, and the
+  # applications bind one that answers "allow this account?", so an error
+  # there refuses.
+  - model: authentik_policies_expression.expressionpolicy
+    id: refuse-machine-accounts
+    identifiers:
+      name: tak-login-refuse-machine-accounts
+    attrs:
+      expression: |
+        # True runs the deny stage, False skips it.
+        user = request.context.get("pending_user")
+        if not user:
+            return False
+        # Admins always pass, whatever else is set on the account.
+        if user.is_superuser:
+            return False
+        if user.type in ("service_account", "internal_service_account"):
+            return True
+        return bool((user.attributes or {}).get("machine_user", False))
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: tak-application-allow-user-accounts
+    attrs:
+      expression: |
+        # True lets the account into the application.
+        user = request.user
+        if user.type in ("service_account", "internal_service_account"):
+            ak_message("Service accounts cannot sign in here.")
+            return False
+        if (user.attributes or {}).get("machine_user", False):
+            ak_message("Machine accounts cannot sign in here.")
+            return False
+        return True
+  - model: authentik_stages_deny.denystage
+    id: deny-machine-accounts
+    identifiers:
+      name: tak-login-deny-machine-accounts
+    attrs:
+      deny_message: This account cannot sign in here. Machine and service accounts have no web login.
+  # After the password and MFA steps, so the refusal tells nothing to someone
+  # who does not know the account's password, and before the session exists.
+  - model: authentik_flows.flowstagebinding
+    id: deny-binding
+    identifiers:
+      target: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
+      stage: !KeyOf deny-machine-accounts
+      order: 90
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf deny-binding
+      policy: !KeyOf refuse-machine-accounts
+      order: 0
+    attrs:
+      failure_result: false
+  - model: authentik_flows.flowstagebinding
+    id: passkey-deny-binding
+    identifiers:
+      target: !KeyOf passkey
+      stage: !KeyOf deny-machine-accounts
+      order: 90
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf passkey-deny-binding
+      policy: !KeyOf refuse-machine-accounts
+      order: 0
+    attrs:
+      failure_result: false
+  # With TAK_LOGIN_PASSWORD_CHANGE_URL set, passwords are changed in the system
+  # that provisions the accounts, not here: a password changed in authentik alone
+  # leaves the two out of step.
+  #
+  # The redirect is bound ahead of the default flow's own stages (they start at
+  # order 0), so both the "Change password" card on the user settings page and
+  # the flow's own address lead to the URL. The default blueprint does not
+  # manage this binding, so it is not removed when that blueprint applies again.
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: Default - Password change flow
+      required: true
+  - model: authentik_stages_redirect.redirectstage
+    id: password-change-redirect
+    conditions:
+      - !Env TAK_LOGIN_PASSWORD_CHANGE_URL
+    identifiers:
+      name: tak-password-change-redirect
+    attrs:
+      mode: static
+      keep_context: false
+      target_static: !Env TAK_LOGIN_PASSWORD_CHANGE_URL
+  - model: authentik_flows.flowstagebinding
+    conditions:
+      - !Env TAK_LOGIN_PASSWORD_CHANGE_URL
+    identifiers:
+      target: !Find [authentik_flows.flow, [slug, default-password-change]]
+      stage: !KeyOf password-change-redirect
+      order: -1
