@@ -19,7 +19,7 @@ export default {
         LDAPDNS: {
             Type: 'AWS::Route53::RecordSet',
             Properties: {
-                HostedZoneId: cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-hosted-zone-id'])),
+                HostedZoneId: cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-ldap-hosted-zone-id'])),
                 Type : 'A',
                 Name: cf.join(['ldap.', cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-hosted-zone-name']))]),
                 Comment: cf.join(' ', [cf.stackName, 'Internal LDAP DNS Entry']),
