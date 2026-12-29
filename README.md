@@ -145,7 +145,7 @@ TAK Server only checks token signatures, so the `TAK Server OIDC` key must only 
 [CloudTAK](#cloudtak-oidc) one.
 
 Members of the `authentik Admins` group receive the claim `tak_role: admin` in tokens from this provider, which TAK
-Server reads as its admin role. The CloudTAK provider shares the signing key and must never issue that claim. Access
+Server reads as its admin role. `akadmin` never receives it, because that account signs in without MFA. The CloudTAK provider shares the signing key and must never issue that claim. Access
 tokens last 15 minutes, so removing someone from the group takes effect at their next token refresh.
 
 Authentik re-applies the blueprint when the file or one of its environment variables changes. ECS only reads the secret

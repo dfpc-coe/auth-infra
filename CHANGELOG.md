@@ -12,7 +12,7 @@
 
 ### Pending Release
 
-- :tada: TAK Server OIDC tokens carry `tak_role: admin` for members of `authentik Admins`, and last 15 minutes - pairs with the tak-infra release that reads the claim as the TAK Server admin role
+- :tada: TAK Server OIDC tokens carry `tak_role: admin` for members of `authentik Admins` other than `akadmin`, and last 15 minutes - pairs with the tak-infra release that reads the claim as the TAK Server admin role
 
 ### v3.20.0 - 2026-12-25
 

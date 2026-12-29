@@ -31,6 +31,9 @@ entries:
       scope_name: profile
       description: "TAK Server admin role"
       expression: |
+        # akadmin signs in without MFA.
+        if request.user.username == "akadmin":
+            return {}
         if ak_is_group_member(request.user, name="authentik Admins"):
             return {"tak_role": "admin"}
         return {}
