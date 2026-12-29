@@ -22,21 +22,25 @@ entries:
       identifiers:
         name: TAK - Login
       required: true
-  # TAK Server grants its admin role to a token that carries this claim.
+  # Used instead of the default profile mapping: no groups claim, plus tak_role for TAK Server admins.
   - model: authentik_providers_oauth2.scopemapping
     id: scope-admin
     identifiers:
       name: "TAK Server OAuth Mapping: 'profile' (admin role)"
     attrs:
       scope_name: profile
-      description: "TAK Server admin role"
+      description: "TAK Server profile and admin role"
       expression: |
+        claims = {
+            "name": request.user.name,
+            "given_name": request.user.name,
+            "preferred_username": request.user.username,
+            "nickname": request.user.username,
+        }
         # akadmin signs in without MFA.
-        if request.user.username == "akadmin":
-            return {}
-        if ak_is_group_member(request.user, name="authentik Admins"):
-            return {"tak_role": "admin"}
-        return {}
+        if request.user.username != "akadmin" and ak_is_group_member(request.user, name="authentik Admins"):
+            claims["tak_role"] = "admin"
+        return claims
   - model: authentik_providers_oauth2.oauth2provider
     id: provider
     conditions:
@@ -61,7 +65,6 @@ entries:
       property_mappings:
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
-        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
         - !KeyOf scope-admin
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-offline_access]]
   - model: authentik_core.application

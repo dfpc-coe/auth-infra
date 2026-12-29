@@ -184,6 +184,8 @@ reads that claim as its admin role.
 - `akadmin` never receives the claim, because that account signs in without MFA.
 - The CloudTAK provider shares the signing key and must never issue the claim.
 - Access tokens last 15 minutes, so removing someone from the group takes effect at their next token refresh.
+- Tokens carry no `groups` claim. TAK Server keeps the token in cookies and refuses more than 8 KB of headers, and
+  it resolves groups through LDAP.
 
 ### CloudTAK OIDC
 
