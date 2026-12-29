@@ -22,6 +22,18 @@ entries:
       identifiers:
         name: TAK - Login
       required: true
+  # TAK Server grants its admin role to a token that carries this claim.
+  - model: authentik_providers_oauth2.scopemapping
+    id: scope-admin
+    identifiers:
+      name: "TAK Server OAuth Mapping: 'profile' (admin role)"
+    attrs:
+      scope_name: profile
+      description: "TAK Server admin role"
+      expression: |
+        if ak_is_group_member(request.user, name="authentik Admins"):
+            return {"tak_role": "admin"}
+        return {}
   - model: authentik_providers_oauth2.oauth2provider
     id: provider
     conditions:
@@ -39,6 +51,7 @@ entries:
       authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
       invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
       signing_key: !Find [authentik_crypto.certificatekeypair, [name, TAK Server OIDC]]
+      access_token_validity: minutes=15
       redirect_uris:
         - matching_mode: strict
           url: !Env TAK_OIDC_REDIRECT_URI
@@ -46,6 +59,7 @@ entries:
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+        - !KeyOf scope-admin
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-offline_access]]
   - model: authentik_core.application
     id: application
