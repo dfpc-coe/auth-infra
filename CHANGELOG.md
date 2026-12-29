@@ -12,6 +12,8 @@
 
 ### Pending Release
 
+- :tada: TAK Server OIDC tokens carry `tak_role: admin` for members of `authentik Admins` other than `akadmin`, and last 15 minutes - pairs with the tak-infra release that reads the claim as the TAK Server admin role
+
 ### v3.20.0 - 2026-12-25
 
 - :rocket: The internal LDAP DNS record is written to the VPC's private `ldap` Hosted Zone and is no longer published in the public Hosted Zone - requires vpc v2.19.0, deployed immediately before this release
