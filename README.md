@@ -63,8 +63,22 @@ two values:
 
 | Value | Where it comes from |
 | ----- | ------------------- |
-| LDAP service account | The server stack created the username and password as the Secrets Manager secret `coe-auth-<stack>/svc` |
+| LDAP service account | The server stack created the username and password as the Secrets Manager secret `coe-auth-<stack>/svc`. The [tak-ldap-service-account.yaml](docker/authentik-server/blueprints/tak-ldap-service-account.yaml) blueprint creates the account, see below |
 | Outpost token (`AUTHENTIK_TOKEN`) | Authentik creates it for the outpost. Save it as the Secrets Manager secret `coe-auth-<stack>/authentik-ldap-token` |
+
+The blueprint creates the `ldap-search` role and, when it does not exist yet, the service account with the
+password of the secret and that role. Once an LDAP provider with the base DN `dc=ldap,dc=goauthentik,dc=io` exists
+it also gives the role "Search full LDAP directory" on it, and changes nothing else on the provider. An account
+that already exists is left alone: its password, roles and groups are not touched, and a new password in the
+secret is not applied to it.
+
+Blueprints apply when the worker starts and when their file or environment changes, so after creating the
+provider by hand, apply `TAK - LDAP Service Account` again under Customization > Blueprints.
+
+> [!WARNING]
+> Give the LDAP provider its own bind flow, as the Authentik guide does. The
+> [login blueprint](#login-page) refuses service accounts on `default-authentication-flow`, so a provider bound
+> to that flow answers every bind of the service account with code 49.
 
 ### 5. Create the LDAP outpost
 

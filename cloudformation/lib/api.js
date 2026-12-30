@@ -617,7 +617,9 @@ export default {
                         { Name: 'CLOUDTAK_OIDC_CLIENT_ID',          ValueFrom: cf.join([cf.ref('CloudTAKOIDCSecret'), ':clientId::']) },
                         { Name: 'CLOUDTAK_OIDC_CLIENT_SECRET',      ValueFrom: cf.join([cf.ref('CloudTAKOIDCSecret'), ':clientSecret::']) },
                         { Name: 'COTAK_OIDC_CLIENT_ID',             ValueFrom: cf.join([cf.ref('COTAKOIDCSecret'), ':clientId::']) },
-                        { Name: 'COTAK_OIDC_CLIENT_SECRET',         ValueFrom: cf.join([cf.ref('COTAKOIDCSecret'), ':clientSecret::']) }
+                        { Name: 'COTAK_OIDC_CLIENT_SECRET',         ValueFrom: cf.join([cf.ref('COTAKOIDCSecret'), ':clientSecret::']) },
+                        { Name: 'TAK_LDAP_SERVICE_USERNAME',        ValueFrom: cf.join([cf.ref('LDAPSVCSecret'), ':username::']) },
+                        { Name: 'TAK_LDAP_SERVICE_PASSWORD',        ValueFrom: cf.join([cf.ref('LDAPSVCSecret'), ':password::']) }
                     ],
                     EnvironmentFiles: [
                         cf.if('S3ConfigValueSet',

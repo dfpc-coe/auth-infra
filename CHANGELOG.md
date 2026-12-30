@@ -12,6 +12,10 @@
 
 ### Pending Release
 
+### v3.22.0 - 2026-12-29
+
+- :tada: Add the `TAK - LDAP Service Account` blueprint: creates the `ldap-search` role and the `ldapsvcaccount` service account with the password of the `<stack>/svc` secret, and gives the role "Search full LDAP directory" on the LDAP provider. An account that already exists is not changed
+
 ### v3.21.1 - 2026-12-29
 
 - :bug: Remove groups claim from TAK Server OIDC tokens, as it exceeds the header size limit for TAK server
