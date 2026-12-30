@@ -191,12 +191,54 @@ export default {
                 KmsKeyId: cf.ref('KMS')
             }
         },
+        PrivateHostedZone: {
+            Type: 'AWS::Route53::HostedZone',
+            Properties: {
+                Name: cf.join(['auth.', cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-hosted-zone-name']))]),
+                HostedZoneConfig: {
+                    Comment: cf.join(' ', [cf.stackName, 'Private zone that adds an IPv6 route to the ALB inside the VPC'])
+                },
+                VPCs: [{
+                    VPCId: cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-vpc'])),
+                    VPCRegion: cf.region
+                }]
+            }
+        },
+        PrivateALBDNS: {
+            Type: 'AWS::Route53::RecordSet',
+            Properties: {
+                HostedZoneId: cf.ref('PrivateHostedZone'),
+                Type : 'A',
+                Name: cf.join(['auth.', cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-hosted-zone-name']))]),
+                Comment: cf.join(' ', [cf.stackName, 'Internal DNS Entry']),
+                AliasTarget: {
+                    DNSName: cf.getAtt('ALB', 'DNSName'),
+                    EvaluateTargetHealth: true,
+                    HostedZoneId: cf.getAtt('ALB', 'CanonicalHostedZoneID')
+                }
+            }
+        },
+        PrivateALBDNSIPv6: {
+            Type: 'AWS::Route53::RecordSet',
+            Properties: {
+                HostedZoneId: cf.ref('PrivateHostedZone'),
+                Type : 'AAAA',
+                Name: cf.join(['auth.', cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-hosted-zone-name']))]),
+                Comment: cf.join(' ', [cf.stackName, 'Internal IPv6 DNS Entry']),
+                AliasTarget: {
+                    DNSName: cf.getAtt('ALB', 'DNSName'),
+                    EvaluateTargetHealth: true,
+                    HostedZoneId: cf.getAtt('ALB', 'CanonicalHostedZoneID')
+                }
+            }
+        },
         ALB: {
             Type: 'AWS::ElasticLoadBalancingV2::LoadBalancer',
             Properties: {
                 Name: cf.stackName,
                 Type: 'application',
                 Scheme: 'internet-facing',
+                IpAddressType: 'dualstack',
                 SecurityGroups: [cf.ref('ALBSecurityGroup')],
                 LoadBalancerAttributes: [{
                     Key: 'connection_logs.s3.enabled',
@@ -235,6 +277,12 @@ export default {
                 GroupDescription: 'Allow 80 and 443 Access to ALB',
                 SecurityGroupIngress: [{
                     CidrIp: '0.0.0.0/0',
+                    IpProtocol: 'tcp',
+                    FromPort: 443,
+                    ToPort: 443
+                },{
+                    Description: 'VPC IPv6 Traffic',
+                    CidrIpv6: cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-vpc-cidr-ipv6'])),
                     IpProtocol: 'tcp',
                     FromPort: 443,
                     ToPort: 443

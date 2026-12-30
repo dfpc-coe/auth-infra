@@ -37,6 +37,16 @@ export default {
                 Type: 'network',
                 Scheme: 'internal',
                 SecurityGroups: [cf.ref('NLBSecurityGroup')],
+                LoadBalancerAttributes: [{
+                    Key: 'access_logs.s3.enabled',
+                    Value: true
+                },{
+                    Key: 'access_logs.s3.bucket',
+                    Value: cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-bucket']))
+                },{
+                    Key: 'access_logs.s3.prefix',
+                    Value: cf.stackName
+                }],
                 Subnets:  [
                     cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-subnet-private-a'])),
                     cf.importValue(cf.join(['tak-vpc-', cf.ref('Environment'), '-subnet-private-b']))

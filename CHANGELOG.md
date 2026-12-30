@@ -12,6 +12,12 @@
 
 ### Pending Release
 
+### v3.23.0 - 2026-12-30
+
+- :rocket: The LDAP NLB writes access logs to the VPC's log bucket
+- :rocket: Remove the `DatabaseVersion` parameter: the database is always Aurora PostgreSQL `18.7`. A cluster on an older release is upgraded in place by the next stack update; from 17.x that is a major version upgrade with database downtime
+- :rocket: The ALB is dual-stack and a private `auth` Hosted Zone gives it an IPv6 record inside the VPC, so the LDAP outpost reaches Authentik over the VPC's local IPv6 route and not through the NAT gateways. IPv6 ingress is limited to the VPC's range and the public Hosted Zone stays IPv4 only
+
 ### v3.22.0 - 2026-12-29
 
 - :tada: Add the `TAK - LDAP Service Account` blueprint: creates the `ldap-search` role and the `ldapsvcaccount` service account with the password of the `<stack>/svc` secret, and gives the role "Search full LDAP directory" on the LDAP provider. An account that already exists is not changed
